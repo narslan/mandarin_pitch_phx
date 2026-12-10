@@ -1,0 +1,391 @@
+<Layouts.app flash={@flash}>
+  <div
+    id="pitch-studio-root"
+    phx-hook="SchemeSync"
+    class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+  >
+    <div
+      id="pitch-studio-root"
+      phx-hook="ThemeSync"
+      class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+    >
+      <!-- Main Studio Grid -->
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <!-- Left Column: Audio Capture, Controls & Presets (4 cols) -->
+        <div class="space-y-6 lg:col-span-4">
+          <!-- Microphone Recording Card (with Hook) -->
+          <div
+            id="audio-recorder-container"
+            phx-hook="AudioRecorder"
+            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h2 class="mb-4 flex items-center justify-between text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              <span class="flex items-center gap-2">
+                <.icon name="hero-microphone" class="size-4 text-emerald-600" />
+                <span>Voice Capture</span>
+              </span>
+              <%= if @recording? do %>
+                <span class="flex items-center gap-1.5 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                  <span class="size-2 animate-ping rounded-full bg-rose-500"></span>
+                  <span id="recording-timer">Recording...</span>
+                </span>
+              <% end %>
+            </h2>
+
+            <!-- Visualizer & Mic Area -->
+            <div class="relative flex flex-col items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-slate-950 p-6 shadow-inner dark:border-slate-800">
+              <!-- Audio Spectrum Canvas -->
+              <canvas
+                id="audio-visualizer-canvas"
+                width="280"
+                height="80"
+                class="mb-4 h-16 w-full opacity-80"
+              ></canvas>
+
+              <!-- Big Record Button -->
+              <%= if @recording? do %>
+                <button
+                  id="record-stop-btn"
+                  type="button"
+                  phx-click="stop-recording"
+                  class="group flex size-20 items-center justify-center rounded-full bg-rose-600 shadow-lg shadow-rose-600/30 transition hover:scale-105 active:scale-95"
+                >
+                  <div class="size-7 rounded-sm bg-white transition group-hover:scale-90"></div>
+                </button>
+                <span class="mt-3 text-xs font-semibold text-rose-400">
+                  Click to Stop & Analyze
+                </span>
+              <% else %>
+                <button
+                  id="record-start-btn"
+                  type="button"
+                  phx-click="start-recording"
+                  class="group flex size-20 items-center justify-center rounded-full bg-emerald-600 shadow-lg shadow-emerald-600/30 transition hover:scale-105 active:scale-95"
+                >
+                  <.icon
+                    name="hero-microphone"
+                    class="size-9 text-white transition group-hover:scale-110"
+                  />
+                </button>
+                <span class="mt-3 text-xs font-medium text-slate-400">
+                  Click to Record Syllable
+                </span>
+              <% end %>
+            </div>
+
+            <!-- Recorded Audio Playback -->
+            <%= if @audio_url do %>
+              <div class="mt-4 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Audio Playback:
+                </span>
+                <audio
+                  id="speaker-audio-player"
+                  src={@audio_url}
+                  controls
+                  class="mt-1.5 h-8 w-full"
+                  autoplay={false}
+                ></audio>
+              </div>
+            <% end %>
+
+            <%= if @error do %>
+              <div class="mt-3 flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                <.icon name="hero-exclamation-triangle" class="size-4 shrink-0 text-rose-600" />
+                <span>{@error}</span>
+              </div>
+            <% end %>
+          </div>
+
+          <!-- Target Tone Selector Card -->
+          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <.icon name="hero-academic-cap" class="size-4 text-emerald-600" />
+                <span>Target Mandarin Tone</span>
+              </h2>
+              <button
+                type="button"
+                phx-click="toggle-reference"
+                class="text-xs font-medium text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
+              >
+                {if @show_reference, do: "Hide Reference", else: "Show Reference"}
+              </button>
+            </div>
+
+            <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">
+              Select a target tone to highlight its idealized pitch contour in the chart:
+            </p>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button
+                type="button"
+                phx-click="select-target-tone"
+                phx-value-tone="all"
+                class={[
+                  "col-span-2 flex items-center justify-between rounded-xl border p-2.5 transition",
+                  if(@target_tone == :all,
+                    do:
+                      "border-sky-500 bg-sky-50/80 font-bold text-sky-700 dark:border-sky-500 dark:bg-sky-950/60 dark:text-sky-300",
+                    else:
+                      "border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  )
+                ]}
+              >
+                <span>All Tones (Full Comparison)</span>
+                <span class="font-mono text-[10px] text-slate-400">1, 2, 3, 4</span>
+              </button>
+
+              <button
+                type="button"
+                phx-click="select-target-tone"
+                phx-value-tone="1"
+                class={[
+                  "flex flex-col items-start rounded-xl border p-2.5 transition text-left",
+                  if(@target_tone == 1,
+                    do:
+                      "border-sky-500 bg-sky-50 font-bold text-sky-800 dark:border-sky-500 dark:bg-sky-950/70 dark:text-sky-200",
+                    else:
+                      "border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  )
+                ]}
+              >
+                <span class="font-semibold text-sky-600 dark:text-sky-400">Tone 1 (阴平)</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">55 High Flat (mā)</span>
+              </button>
+
+              <button
+                type="button"
+                phx-click="select-target-tone"
+                phx-value-tone="2"
+                class={[
+                  "flex flex-col items-start rounded-xl border p-2.5 transition text-left",
+                  if(@target_tone == 2,
+                    do:
+                      "border-emerald-500 bg-emerald-50 font-bold text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/70 dark:text-emerald-200",
+                    else:
+                      "border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  )
+                ]}
+              >
+                <span class="font-semibold text-emerald-600 dark:text-emerald-400">Tone 2 (阳平)</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">35 Rising (má)</span>
+              </button>
+
+              <button
+                type="button"
+                phx-click="select-target-tone"
+                phx-value-tone="3"
+                class={[
+                  "flex flex-col items-start rounded-xl border p-2.5 transition text-left",
+                  if(@target_tone == 3,
+                    do:
+                      "border-amber-500 bg-amber-50 font-bold text-amber-800 dark:border-amber-500 dark:bg-amber-950/70 dark:text-amber-200",
+                    else:
+                      "border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  )
+                ]}
+              >
+                <span class="font-semibold text-amber-600 dark:text-amber-400">Tone 3 (上声)</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">214 Dipping (mǎ)</span>
+              </button>
+
+              <button
+                type="button"
+                phx-click="select-target-tone"
+                phx-value-tone="4"
+                class={[
+                  "flex flex-col items-start rounded-xl border p-2.5 transition text-left",
+                  if(@target_tone == 4,
+                    do:
+                      "border-rose-500 bg-rose-50 font-bold text-rose-800 dark:border-rose-500 dark:bg-rose-950/70 dark:text-rose-200",
+                    else:
+                      "border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  )
+                ]}
+              >
+                <span class="font-semibold text-rose-600 dark:text-rose-400">Tone 4 (去声)</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">51 Falling (mà)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <!-- File Upload Section -->
+            <div class="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Upload Audio File:
+              </span>
+              <form
+                id="audio-upload-form"
+                phx-change="validate-upload"
+                phx-submit="save-upload"
+                class="mt-2"
+              >
+                <.live_file_input
+                  upload={@uploads.audio}
+                  class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-emerald-700 dark:file:bg-emerald-950 dark:file:text-emerald-300"
+                />
+                <%= for entry <- @uploads.audio.entries do %>
+                  <div class="mt-2 flex items-center justify-between text-xs">
+                    <span>{entry.client_name}</span>
+                    <button
+                      type="submit"
+                      class="rounded bg-emerald-600 px-2.5 py-1 text-white hover:bg-emerald-700"
+                    >
+                      Analyze Upload
+                    </button>
+                  </div>
+                <% end %>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Blend2D Pitch Visualization & Phonetic Analysis (8 cols) -->
+        <div class="space-y-6 lg:col-span-8">
+          <!-- Pitch Contour Chart Card -->
+          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <.icon name="hero-chart-bar" class="size-4 text-emerald-600" />
+                <span>Acoustic Pitch Contour (F0)</span>
+              </h2>
+
+              <div class="flex items-center gap-3">
+                <%= if @render_ms do %>
+                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                    aubio + blend2d: {@render_ms} ms
+                  </span>
+                <% end %>
+
+                <button
+                  type="button"
+                  phx-click="clear"
+                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  <.icon name="hero-arrow-path" class="size-3.5" />
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Blend2D Render Image Container -->
+            <div class="relative overflow-hidden rounded-xl border border-slate-200 bg-[#FAF8F5] p-2 shadow-inner dark:border-slate-800 dark:bg-[#0F172A]">
+              <%= if @chart_base64 do %>
+                <img
+                  src={"data:image/png;base64," <> @chart_base64}
+                  alt="Mandarin pitch contour chart"
+                  class="block h-auto w-full rounded-lg shadow-sm"
+                />
+              <% else %>
+                <div class="flex h-[380px] w-full items-center justify-center text-slate-400">
+                  <div class="flex flex-col items-center gap-2">
+                    <.icon name="hero-arrow-path" class="size-7 animate-spin text-emerald-600" />
+                    <span class="text-xs">Generating pitch contour visualization...</span>
+                  </div>
+                </div>
+              <% end %>
+
+              <%= if @rendering? do %>
+                <div class="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-[1px]">
+                  <div class="flex items-center gap-2 rounded-full bg-slate-900/95 px-4 py-2 text-xs font-medium text-slate-200 shadow-md">
+                    <.icon name="hero-arrow-path" class="size-4 animate-spin text-emerald-400" />
+                    <span>Extracting pitch with Aubio...</span>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+
+            <!-- Color Legend Bar -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+              <div class="flex flex-wrap items-center gap-4">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Guide Contours:</span>
+                <span class="flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
+                  <span class="h-1.5 w-4 rounded-full bg-sky-400"></span> Tone 1 (55)
+                </span>
+                <span class="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                  <span class="h-1.5 w-4 rounded-full bg-emerald-400"></span> Tone 2 (35)
+                </span>
+                <span class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+                  <span class="h-1.5 w-4 rounded-full bg-amber-400"></span> Tone 3 (214)
+                </span>
+                <span class="flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+                  <span class="h-1.5 w-4 rounded-full bg-rose-400"></span> Tone 4 (51)
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5 text-slate-500">
+                <span class="size-2 rounded-full bg-sky-300"></span>
+                <span class="font-medium text-slate-700 dark:text-slate-300">Your Vocal Contour</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Phonetic Analysis & Metrics Card -->
+          <%= if @analysis && @analysis.points_count > 0 do %>
+            <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h2 class="mb-4 flex items-center justify-between text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <span class="flex items-center gap-2">
+                  <.icon name="hero-check-badge" class="size-4 text-emerald-600" />
+                  <span>Tone Classification & Acoustic Metrics</span>
+                </span>
+
+                <!-- Tone Matched Badge -->
+                <%= if @target_tone != :all do %>
+                  <%= if @analysis.detected_tone == @target_tone do %>
+                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      Tone Matched! 🎉
+                    </span>
+                  <% else %>
+                    <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                      Target Tone {@target_tone} Expected
+                    </span>
+                  <% end %>
+                <% end %>
+              </h2>
+
+              <!-- Metrics Grid -->
+              <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div class="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/60">
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Detected Tone</span>
+                  <p class="mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                    {@analysis.tone_name}
+                  </p>
+                  <span class="text-[11px] text-slate-400">{@analysis.tone_description}</span>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/60">
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Median Pitch (F0)</span>
+                  <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                    {@analysis.median_hz}
+                    <span class="text-sm font-normal text-slate-400">Hz</span>
+                  </p>
+                  <span class="text-[11px] text-slate-400">Mean: {@analysis.mean_hz} Hz</span>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/60">
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Pitch Range</span>
+                  <p class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {@analysis.min_hz} – {@analysis.max_hz}
+                    <span class="text-xs font-normal text-slate-400">Hz</span>
+                  </p>
+                  <span class="text-[11px] text-slate-400">Span: {@analysis.semitone_range} semitones</span>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/60">
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Duration & Frames</span>
+                  <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                    {@analysis.duration_sec}
+                    <span class="text-sm font-normal text-slate-400">s</span>
+                  </p>
+                  <span class="text-[11px] text-slate-400">{@analysis.points_count} voiced frames</span>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layouts.app>
