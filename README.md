@@ -12,5 +12,5 @@ mix phx.server
 ```
 
 <p align="center">
-  <img src="docs/images/screenshot.png" alt="Running instance of the project" width="600">
+  <img src="docs/images/screen.png" alt="Running instance of the project" width="600">
 </p>
