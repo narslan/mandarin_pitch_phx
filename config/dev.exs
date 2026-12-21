@@ -15,8 +15,7 @@ config :mandarin_pitch_phx, MandarinPitchPhxWeb.Endpoint,
   debug_errors: true,
   secret_key_base: "k7f19wuTnKz6BLFkJM2K5oreW22ttu64VuAE5XoRrz82TQQ6e5rLX5Z/jO5ywKVq",
   watchers: [
-    esbuild: {Esbuild, :install_and_run, [:mandarin_pitch_phx, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:mandarin_pitch_phx, ~w(--watch)]}
+    esbuild: {Esbuild, :install_and_run, [:mandarin_pitch_phx, ~w(--sourcemap=inline --watch)]}
   ]
 
 # ## SSL Support

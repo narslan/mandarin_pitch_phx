@@ -10,27 +10,35 @@
     </script>
     <script>
       (() => {
-        const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        const STORAGE_KEY = "mandarin_pitch_theme";
+        const systemTheme = () =>
+          matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
         const setTheme = (theme) => {
-          if (theme === "system") {
-            localStorage.removeItem("phx:theme");
-            document.documentElement.setAttribute("data-theme", systemTheme());
-            document.documentElement.setAttribute("data-theme-source", "system");
-          } else {
-            localStorage.setItem("phx:theme", theme);
+          if (theme === "light" || theme === "dark") {
+            localStorage.setItem(STORAGE_KEY, theme);
             document.documentElement.setAttribute("data-theme", theme);
-            document.documentElement.setAttribute("data-theme-source", "user");
+          } else {
+            localStorage.removeItem(STORAGE_KEY);
+            document.documentElement.setAttribute("data-theme", systemTheme());
           }
         };
-        if (!document.documentElement.hasAttribute("data-theme")) {
-          setTheme(localStorage.getItem("phx:theme") || "system");
-        }
-        window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
-        window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
 
-        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-          if (document.documentElement.getAttribute("data-theme-source") === "system") {
+        if (!document.documentElement.hasAttribute("data-theme")) {
+          setTheme(localStorage.getItem(STORAGE_KEY));
+        }
+
+        window.addEventListener("storage", (e) => {
+          if (e.key === STORAGE_KEY) setTheme(e.newValue);
+        });
+
+        window.addEventListener("phx:set-theme", (e) => {
+          const next = e.detail?.theme || e.target?.dataset?.themeOption;
+          setTheme(next);
+        });
+
+        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+          if (!localStorage.getItem(STORAGE_KEY)) {
             document.documentElement.setAttribute("data-theme", systemTheme());
           }
         });
